@@ -1,0 +1,1585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Free USDT | USDT Mini App</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <!-- Telegram Mini App SDK - MUST load first -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --usdt:        #26a17b;
+      --usdt-light:  #2ecc9a;
+      --usdt-dark:   #1a7a5e;
+      --usdt-glow:   rgba(38,161,123,0.35);
+      --gold:        #f5c842;
+      --danger:      #ef4444;
+      --warning:     #f59e0b;
+      --bg:          #070d12;
+      --bg-card:     rgba(13,24,20,0.82);
+      --bg-card-s:   #0d1814;
+      --border:      rgba(38,161,123,0.22);
+      --border-s:    rgba(38,161,123,0.5);
+      --text:        #f0faf6;
+      --muted:       #7ab39a;
+      --grad:        linear-gradient(135deg,#26a17b 0%,#1a9e6e 50%,#0e7a52 100%);
+      --grad-gold:   linear-gradient(135deg,#f5c842,#e0a820);
+    }
+
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+    body {
+      background: var(--bg);
+      font-family: 'Inter', sans-serif;
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding-bottom: 84px;
+    }
+
+    /* ── Ambient background ── */
+    body::before {
+      content:'';
+      position:fixed; inset:0;
+      background:
+        radial-gradient(ellipse 60% 40% at 10% 0%,   rgba(38,161,123,0.13) 0%, transparent 70%),
+        radial-gradient(ellipse 50% 40% at 90% 100%,  rgba(38,161,123,0.10) 0%, transparent 70%);
+      pointer-events:none; z-index:0;
+    }
+
+    /* ── Subtle dot grid ── */
+    body::after {
+      content:'';
+      position:fixed; inset:0;
+      background-image: radial-gradient(circle, rgba(38,161,123,0.12) 1px, transparent 1px);
+      background-size: 28px 28px;
+      pointer-events:none; z-index:0;
+    }
+
+    h1,h2,h3,h4,h5,h6 { font-family:'Space Grotesk',sans-serif; font-weight:700; color:var(--text); }
+
+    /* ════════════════════════════════
+       SPLASH
+    ════════════════════════════════ */
+    .splash {
+      position:fixed; inset:0;
+      background: var(--bg);
+      display:flex; align-items:center; justify-content:center;
+      z-index:9999;
+      transition: opacity .6s ease, visibility .6s;
+    }
+    .splash.hide { opacity:0; visibility:hidden; pointer-events:none; }
+
+    .splash-inner { text-align:center; padding:24px; position:relative; z-index:2; }
+
+    .splash-logo {
+      width:110px; height:110px;
+      background: var(--grad);
+      border-radius:32px;
+      display:flex; align-items:center; justify-content:center;
+      margin:0 auto 28px;
+      box-shadow: 0 0 60px var(--usdt-glow), 0 0 0 1px var(--border-s);
+      position:relative;
+    }
+    .splash-logo::after {
+      content:'';
+      position:absolute; inset:-6px;
+      border-radius:38px;
+      border:1px solid rgba(38,161,123,0.25);
+      animation: logoPulse 2.5s ease-in-out infinite;
+    }
+    @keyframes logoPulse {
+      0%,100% { transform:scale(1); opacity:.6; }
+      50%      { transform:scale(1.06); opacity:1; }
+    }
+    .splash-logo .usdt-sign {
+      font-size:52px; font-weight:800; color:#fff;
+      font-family:'Space Grotesk',sans-serif;
+      line-height:1;
+    }
+
+    .splash-title {
+      font-size:28px; font-weight:800; letter-spacing:3px;
+      text-transform:uppercase; color:#fff;
+      margin-bottom:4px;
+    }
+    .splash-title span { color:var(--usdt-light); }
+
+    .splash-sub {
+      color:var(--muted); font-size:11px; letter-spacing:3px;
+      text-transform:uppercase; margin-bottom:36px; font-weight:600;
+    }
+
+    .splash-bar-wrap {
+      width:220px; height:3px;
+      background:rgba(38,161,123,0.15); border-radius:3px;
+      overflow:hidden; margin:0 auto 10px;
+    }
+    .splash-bar-fill {
+      height:100%; width:0%;
+      background: var(--grad);
+      border-radius:3px;
+      box-shadow:0 0 8px var(--usdt);
+      transition: width .25s ease;
+    }
+    .splash-status {
+      color:var(--usdt-light); font-size:11px; font-weight:700;
+      letter-spacing:2px; text-transform:uppercase;
+    }
+
+    /* ════════════════════════════════
+       LAYOUT
+    ════════════════════════════════ */
+    .page { display:none; animation:pageIn .35s ease; position:relative; z-index:1; }
+    .active-page { display:block; }
+    @keyframes pageIn {
+      from { opacity:0; transform:translateY(12px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+
+    .container { max-width:480px; }
+    .pt-nav { padding-top:16px; }
+
+    /* ════════════════════════════════
+       HEADER BAR
+    ════════════════════════════════ */
+    .top-bar {
+      position:sticky; top:0; z-index:50;
+      background: rgba(7,13,18,0.92);
+      backdrop-filter:blur(16px);
+      border-bottom:1px solid var(--border);
+      padding:12px 20px;
+      display:flex; align-items:center; justify-content:space-between;
+    }
+    .top-bar-brand {
+      display:flex; align-items:center; gap:10px;
+    }
+    .top-bar-logo {
+      width:34px; height:34px; border-radius:10px;
+      background:var(--grad);
+      display:flex; align-items:center; justify-content:center;
+      font-size:16px; font-weight:800; color:#fff;
+      font-family:'Space Grotesk',sans-serif;
+      box-shadow:0 0 12px var(--usdt-glow);
+    }
+    .top-bar-name {
+      font-family:'Space Grotesk',sans-serif;
+      font-weight:700; font-size:15px; color:#fff;
+    }
+    .top-bar-name span { color:var(--usdt-light); }
+
+    .top-bar-right { display:flex; align-items:center; gap:10px; }
+    .user-chip {
+      background:var(--bg-card);
+      border:1px solid var(--border);
+      border-radius:20px;
+      padding:5px 12px 5px 8px;
+      display:flex; align-items:center; gap:7px;
+      font-size:12px; font-weight:700; color:var(--text);
+    }
+    .user-chip .av {
+      width:22px; height:22px; border-radius:50%;
+      background:var(--grad);
+      display:flex; align-items:center; justify-content:center;
+      font-size:10px; color:#fff; font-weight:800;
+    }
+
+    /* ════════════════════════════════
+       BALANCE CARD
+    ════════════════════════════════ */
+    .balance-card {
+      background: linear-gradient(145deg, rgba(38,161,123,0.18) 0%, rgba(14,122,82,0.1) 100%);
+      border:1px solid var(--border-s);
+      border-radius:24px;
+      padding:28px 24px 20px;
+      position:relative;
+      overflow:hidden;
+    }
+    .balance-card::before {
+      content:'';
+      position:absolute; top:-40px; right:-40px;
+      width:180px; height:180px;
+      border-radius:50%;
+      background:radial-gradient(circle, rgba(38,161,123,0.15) 0%, transparent 70%);
+      pointer-events:none;
+    }
+    .balance-eyebrow {
+      font-size:10px; font-weight:700; letter-spacing:2.5px;
+      text-transform:uppercase; color:var(--muted);
+      margin-bottom:8px;
+    }
+    .balance-amount {
+      font-size:52px; font-weight:800; line-height:1;
+      font-family:'Space Grotesk',sans-serif;
+      color:#fff;
+      text-shadow:0 0 24px rgba(38,161,123,0.4);
+    }
+    .balance-amount .bal-cents { font-size:28px; opacity:.7; }
+    .balance-currency {
+      font-size:13px; font-weight:700; letter-spacing:2px;
+      color:var(--usdt-light); margin-top:4px;
+    }
+
+    .balance-actions { display:flex; gap:10px; margin-top:20px; }
+    .bal-btn {
+      flex:1; padding:11px 0;
+      border-radius:12px; border:none;
+      font-weight:700; font-size:13px;
+      display:flex; align-items:center; justify-content:center; gap:6px;
+      cursor:pointer; transition:all .25s;
+    }
+    .bal-btn-primary { background:var(--grad); color:#fff; box-shadow:0 4px 18px var(--usdt-glow); }
+    .bal-btn-primary:hover { transform:translateY(-2px); box-shadow:0 8px 24px var(--usdt-glow); }
+    .bal-btn-ghost {
+      background:rgba(38,161,123,0.1);
+      border:1px solid var(--border-s);
+      color:var(--usdt-light);
+    }
+    .bal-btn-ghost:hover { background:rgba(38,161,123,0.2); }
+    .bal-btn:active { transform:scale(.96); }
+
+    /* ════════════════════════════════
+       STAT GRID
+    ════════════════════════════════ */
+    .stat-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+    .stat-box {
+      background:var(--bg-card);
+      border:1px solid var(--border);
+      border-radius:16px;
+      padding:14px 8px;
+      text-align:center;
+      backdrop-filter:blur(10px);
+      transition:all .25s;
+    }
+    .stat-box:active { transform:scale(.96); }
+    .stat-icon {
+      width:38px; height:38px; border-radius:10px;
+      background:rgba(38,161,123,0.15);
+      border:1px solid var(--border);
+      display:flex; align-items:center; justify-content:center;
+      font-size:18px; margin:0 auto 8px;
+      color:var(--usdt-light);
+    }
+    .stat-val {
+      font-size:19px; font-weight:800; color:#fff;
+      font-family:'Space Grotesk',sans-serif;
+      display:block;
+    }
+    .stat-lbl {
+      font-size:10px; color:var(--muted);
+      text-transform:uppercase; letter-spacing:1px; font-weight:700;
+    }
+
+    /* ════════════════════════════════
+       SECTION HEADER
+    ════════════════════════════════ */
+    .sec-hd {
+      display:flex; align-items:center; justify-content:space-between;
+      margin-bottom:14px;
+    }
+    .sec-hd h5 {
+      font-size:16px; font-weight:700;
+      display:flex; align-items:center; gap:8px;
+    }
+    .sec-hd h5 .dot {
+      width:6px; height:6px; border-radius:50%;
+      background:var(--usdt);
+      box-shadow:0 0 6px var(--usdt);
+    }
+    .sec-hd a, .sec-hd span.link {
+      font-size:12px; font-weight:700; color:var(--usdt-light);
+      text-decoration:none; cursor:pointer;
+    }
+
+    /* ════════════════════════════════
+       STREAK CARD
+    ════════════════════════════════ */
+    .streak-card {
+      background:linear-gradient(135deg, rgba(245,200,66,0.12), rgba(245,200,66,0.05));
+      border:1px solid rgba(245,200,66,0.35);
+      border-radius:16px; padding:16px;
+      display:flex; align-items:center; justify-content:space-between;
+    }
+    .streak-fire { font-size:34px; animation:fireAnim 1.6s ease-in-out infinite alternate; }
+    @keyframes fireAnim {
+      from { filter:drop-shadow(0 0 4px rgba(245,200,66,.5)); }
+      to   { filter:drop-shadow(0 0 14px rgba(245,200,66,.9)); }
+    }
+    .streak-info h6 { color:var(--gold); font-weight:700; font-size:15px; margin-bottom:2px; }
+    .streak-info small { color:var(--muted); font-size:11px; }
+    .streak-days { display:flex; gap:5px; margin-top:10px; }
+    .s-day {
+      width:28px; height:28px; border-radius:50%;
+      display:flex; align-items:center; justify-content:center;
+      font-size:10px; font-weight:700;
+      background:rgba(245,200,66,0.08);
+      border:2px solid rgba(245,200,66,0.25);
+      color:var(--muted);
+    }
+    .s-day.done { background:var(--gold); border-color:var(--gold); color:#070d12; }
+    .s-day.today {
+      border-color:var(--usdt); color:var(--usdt-light);
+      animation:todayPop 1.2s ease-in-out infinite;
+    }
+    @keyframes todayPop {
+      0%,100% { box-shadow:0 0 0 0 rgba(38,161,123,.4); }
+      50%      { box-shadow:0 0 0 7px rgba(38,161,123,0); }
+    }
+
+    /* ════════════════════════════════
+       TASK CARDS
+    ════════════════════════════════ */
+    .task-card {
+      background:var(--bg-card);
+      border:1px solid var(--border);
+      border-radius:16px; padding:16px;
+      margin-bottom:10px;
+      display:flex; align-items:center; gap:14px;
+      backdrop-filter:blur(10px);
+      transition:all .25s;
+    }
+    .task-card:hover { border-color:var(--border-s); transform:translateX(3px); }
+    .task-ico {
+      width:46px; height:46px; border-radius:13px;
+      background:rgba(38,161,123,0.15);
+      border:1px solid var(--border);
+      display:flex; align-items:center; justify-content:center;
+      font-size:22px; flex-shrink:0; color:var(--usdt-light);
+    }
+    .task-ico.yt  { background:rgba(255,0,0,.12);  border-color:rgba(255,0,0,.25);  color:#ff4444; }
+    .task-ico.tg  { background:rgba(0,136,204,.12); border-color:rgba(0,136,204,.25);color:#29b6f6; }
+    .task-ico.tw  { background:rgba(29,161,242,.1); border-color:rgba(29,161,242,.25);color:#1da1f2; }
+    .task-ico.ref { background:rgba(245,200,66,.1); border-color:rgba(245,200,66,.25);color:var(--gold); }
+
+    .task-info { flex:1; }
+    .task-info h6 { font-size:14px; font-weight:700; color:#fff; margin-bottom:3px; }
+    .task-info small { font-size:12px; color:var(--muted); }
+    .task-reward {
+      font-size:13px; font-weight:800;
+      color:var(--usdt-light);
+      font-family:'Space Grotesk',sans-serif;
+      white-space:nowrap;
+      margin-bottom:6px;
+      text-align:right;
+    }
+    .task-btn {
+      border:none; padding:7px 16px;
+      border-radius:9px; font-size:11px; font-weight:700;
+      text-transform:uppercase; letter-spacing:.5px;
+      cursor:pointer; transition:all .25s; color:#fff;
+      background:var(--grad);
+      box-shadow:0 2px 10px var(--usdt-glow);
+      white-space:nowrap;
+    }
+    .task-btn:active  { transform:scale(.94); }
+    .task-btn:disabled { opacity:.55; cursor:not-allowed; }
+    .task-btn.done { background:rgba(38,161,123,0.2); border:1px solid var(--border-s); color:var(--usdt-light); box-shadow:none; }
+
+    /* ════════════════════════════════
+       BOTTOM NAV
+    ════════════════════════════════ */
+    .bottom-nav {
+      position:fixed; bottom:0; left:0; right:0;
+      background:rgba(7,13,18,0.96);
+      backdrop-filter:blur(20px);
+      border-top:1px solid var(--border);
+      display:flex; justify-content:space-around;
+      padding:10px 0 16px; z-index:100;
+    }
+    .nav-item {
+      text-align:center; cursor:pointer;
+      font-size:10px; font-weight:700; letter-spacing:.5px;
+      color:var(--muted); padding:4px 10px;
+      position:relative; transition:.25s;
+      text-transform:uppercase;
+    }
+    .nav-item i { font-size:21px; display:block; margin-bottom:3px; }
+    .nav-item.active { color:var(--usdt-light); }
+    .nav-item.active::before {
+      content:''; position:absolute; top:-10px; left:50%;
+      transform:translateX(-50%);
+      width:28px; height:3px;
+      background:var(--grad); border-radius:3px;
+      box-shadow:0 0 8px var(--usdt);
+    }
+    .nav-item:active { transform:scale(.88); }
+
+    /* ════════════════════════════════
+       GLASS CARD (generic)
+    ════════════════════════════════ */
+    .g-card {
+      background:var(--bg-card);
+      border:1px solid var(--border);
+      border-radius:20px;
+      backdrop-filter:blur(16px);
+    }
+
+    /* ════════════════════════════════
+       REFERRAL SECTION
+    ════════════════════════════════ */
+    .ref-hero {
+      background:linear-gradient(145deg,rgba(38,161,123,.18),rgba(38,161,123,.06));
+      border:1px solid var(--border-s);
+      border-radius:20px; padding:24px; text-align:center;
+    }
+    .ref-hero h4 { font-size:20px; margin-bottom:6px; }
+    .ref-hero p  { color:var(--muted); font-size:13px; margin-bottom:20px; }
+    .ref-code {
+      background:rgba(38,161,123,0.12);
+      border:1px dashed var(--border-s);
+      border-radius:12px; padding:14px 20px;
+      display:flex; align-items:center; justify-content:space-between;
+      margin-bottom:14px;
+    }
+    .ref-code span { font-size:16px; font-weight:800; letter-spacing:2px; color:var(--usdt-light); font-family:'Space Grotesk',sans-serif; }
+    .ref-code button {
+      background:var(--grad); border:none;
+      padding:7px 14px; border-radius:9px;
+      font-size:12px; font-weight:700; color:#fff;
+      cursor:pointer; transition:.25s;
+    }
+    .ref-code button:active { transform:scale(.94); }
+
+    .ref-stats { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px; }
+    .ref-stat {
+      background:rgba(38,161,123,0.08);
+      border:1px solid var(--border);
+      border-radius:14px; padding:16px; text-align:center;
+    }
+    .ref-stat .rv { font-size:24px; font-weight:800; color:#fff; font-family:'Space Grotesk',sans-serif; }
+    .ref-stat .rl { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-top:4px; font-weight:700; }
+
+    /* ════════════════════════════════
+       WITHDRAW FORM
+    ════════════════════════════════ */
+    .wd-card {
+      background:var(--bg-card);
+      border:1px solid var(--border);
+      border-radius:20px; padding:20px;
+      backdrop-filter:blur(16px); margin-bottom:12px;
+    }
+    .wd-card h6 { font-size:14px; font-weight:700; margin-bottom:14px; display:flex; align-items:center; gap:7px; }
+    .form-label { font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:6px; }
+    .form-control, .form-select {
+      background:rgba(13,24,20,.9);
+      border:1px solid var(--border);
+      color:#fff; border-radius:11px;
+      padding:11px 15px; font-size:14px;
+      transition:.2s;
+    }
+    .form-control:focus, .form-select:focus {
+      background:rgba(13,24,20,1);
+      border-color:var(--usdt);
+      color:#fff;
+      box-shadow:0 0 0 3px rgba(38,161,123,.15);
+    }
+    .form-control::placeholder { color:var(--muted); }
+    .form-select option { background:#0d1814; }
+
+    .info-row {
+      display:flex; justify-content:space-between;
+      padding:10px 0; border-bottom:1px solid var(--border);
+      font-size:13px;
+    }
+    .info-row:last-child { border-bottom:none; }
+    .info-row span:first-child { color:var(--muted); }
+    .info-row span:last-child { font-weight:700; color:#fff; }
+    .info-row .green { color:var(--usdt-light); }
+
+    /* ════════════════════════════════
+       LEADERBOARD
+    ════════════════════════════════ */
+    .lb-item {
+      background:var(--bg-card);
+      border:1px solid var(--border);
+      border-radius:14px; padding:13px 14px;
+      margin-bottom:9px;
+      display:flex; align-items:center; gap:12px;
+      transition:.25s;
+    }
+    .lb-item:hover { border-color:var(--border-s); }
+    .lb-item.me { border-color:var(--usdt); background:rgba(38,161,123,0.08); }
+    .rank-badge {
+      width:38px; height:38px; border-radius:10px;
+      display:flex; align-items:center; justify-content:center;
+      font-weight:800; font-size:15px; flex-shrink:0;
+    }
+    .rk1 { background:var(--grad-gold); color:#070d12; }
+    .rk2 { background:linear-gradient(135deg,#c0c0c0,#999); color:#070d12; }
+    .rk3 { background:linear-gradient(135deg,#cd7f32,#a05c20); color:#fff; }
+    .rk-o { background:rgba(38,161,123,.12); color:var(--usdt-light); border:1px solid var(--border); }
+    .lb-name { flex:1; font-size:14px; font-weight:700; color:#fff; }
+    .lb-name small { display:block; color:var(--muted); font-size:11px; font-weight:500; margin-top:1px; }
+    .lb-amount { font-size:15px; font-weight:800; color:var(--usdt-light); font-family:'Space Grotesk',sans-serif; }
+
+    /* ════════════════════════════════
+       TOAST
+    ════════════════════════════════ */
+    .toast-box {
+      position:fixed; top:16px; left:50%;
+      transform:translateX(-50%) translateY(-120px);
+      background:var(--bg-card-s);
+      border:1px solid var(--border-s);
+      border-radius:14px; padding:12px 22px;
+      z-index:10000; font-size:13px; font-weight:700;
+      color:#fff; text-align:center; max-width:88%;
+      box-shadow:0 8px 32px rgba(0,0,0,.5);
+      transition:transform .3s cubic-bezier(.34,1.56,.64,1);
+    }
+    .toast-box.show { transform:translateX(-50%) translateY(0); }
+    .toast-box.ok   { border-color:var(--usdt); }
+    .toast-box.err  { border-color:var(--danger); }
+
+    /* ════════════════════════════════
+       COIN POP
+    ════════════════════════════════ */
+    .coin-pop {
+      position:fixed; pointer-events:none;
+      font-size:26px; z-index:9990;
+      animation:coinUp .9s ease-out forwards;
+    }
+    @keyframes coinUp {
+      0%   { opacity:1; transform:translateY(0) scale(1); }
+      100% { opacity:0; transform:translateY(-90px) scale(.4); }
+    }
+
+    /* ════════════════════════════════
+       MISC UTILS
+    ════════════════════════════════ */
+    .badge-usdt {
+      background:rgba(38,161,123,.18);
+      border:1px solid var(--border-s);
+      color:var(--usdt-light);
+      padding:3px 10px; border-radius:20px;
+      font-size:11px; font-weight:700;
+    }
+    .divider { height:1px; background:var(--border); margin:16px 0; }
+    .empty-state { text-align:center; padding:40px 20px; color:var(--muted); }
+    .empty-state i { font-size:44px; margin-bottom:12px; opacity:.4; color:var(--usdt); display:block; }
+
+    ::-webkit-scrollbar { width:5px; }
+    ::-webkit-scrollbar-thumb { background:var(--usdt-dark); border-radius:4px; }
+
+    /* Tabs */
+    .nav-tabs { border-bottom:1px solid var(--border); margin-bottom:16px; }
+    .nav-tabs .nav-link {
+      color:var(--muted); border:none;
+      font-size:13px; font-weight:700; padding:9px 16px;
+      background:transparent;
+    }
+    .nav-tabs .nav-link.active {
+      color:var(--usdt-light); background:transparent;
+      border-bottom:2px solid var(--usdt);
+    }
+
+    /* modal */
+    .modal-content { background:var(--bg-card-s); border:1px solid var(--border-s); border-radius:20px; color:#fff; }
+    .modal-header  { border-bottom-color:var(--border); }
+    .modal-footer  { border-top-color:var(--border); }
+    .btn-close { filter:invert(1); }
+
+    /* profile */
+    .profile-av {
+      width:80px; height:80px; border-radius:24px;
+      background:var(--grad);
+      display:flex; align-items:center; justify-content:center;
+      font-size:36px; font-weight:800; color:#fff;
+      font-family:'Space Grotesk',sans-serif;
+      box-shadow:0 0 30px var(--usdt-glow);
+      margin:0 auto 14px;
+    }
+
+    .tx-row {
+      display:flex; align-items:center; gap:12px;
+      padding:12px 0; border-bottom:1px solid var(--border);
+    }
+    .tx-row:last-child { border-bottom:none; }
+    .tx-ico {
+      width:38px; height:38px; border-radius:10px;
+      display:flex; align-items:center; justify-content:center;
+      font-size:18px; flex-shrink:0;
+    }
+    .tx-ico.earn { background:rgba(38,161,123,.15); color:var(--usdt-light); }
+    .tx-ico.wd   { background:rgba(239,68,68,.12);  color:#ef4444; }
+    .tx-info { flex:1; }
+    .tx-info span { font-size:13px; font-weight:700; display:block; }
+    .tx-info small { color:var(--muted); font-size:11px; }
+    .tx-amt { font-size:14px; font-weight:800; font-family:'Space Grotesk',sans-serif; }
+    .tx-amt.pos { color:var(--usdt-light); }
+    .tx-amt.neg { color:#ef4444; }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════
+     SPLASH SCREEN
+══════════════════════════════ -->
+<div class="splash" id="splash">
+  <div class="splash-inner">
+    <div class="splash-logo"><span class="usdt-sign">$</span></div>
+    <div class="splash-title">Free <span>USDT</span></div>
+    <div class="splash-sub">USDT Mini App</div>
+    <div class="splash-bar-wrap">
+      <div class="splash-bar-fill" id="splashBar"></div>
+    </div>
+    <div class="splash-status" id="splashStatus">Connecting…</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════
+     TOAST
+══════════════════════════════ -->
+<div class="toast-box" id="toast"></div>
+
+<!-- ══════════════════════════════
+     TOP BAR
+══════════════════════════════ -->
+<div class="top-bar" id="topBar" style="display:none;">
+  <div class="top-bar-brand">
+    <div class="top-bar-logo">$</div>
+    <div class="top-bar-name">Free <span>USDT</span></div>
+  </div>
+  <div class="top-bar-right">
+    <div class="user-chip" id="userChip">
+      <div class="av" id="userAv">?</div>
+      <span id="userNameChip">Loading…</span>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════
+     PAGE: HOME
+══════════════════════════════ -->
+<div id="page-home" class="page active-page">
+  <div class="container px-3 pt-nav">
+
+    <!-- Balance Card -->
+    <div class="balance-card mb-3" id="balCard">
+      <div class="balance-eyebrow">Total Balance</div>
+      <div class="balance-amount"><span id="balWhole">0</span><span class="bal-cents">.<span id="balCents">00</span></span></div>
+      <div class="balance-currency">USDT · Tether</div>
+      <div class="balance-actions">
+        <button class="bal-btn bal-btn-primary" onclick="showPage('page-withdraw')"><i class="bi bi-arrow-up-right me-1"></i>Withdraw</button>
+        <button class="bal-btn bal-btn-ghost" onclick="showPage('page-tasks')"><i class="bi bi-lightning-charge me-1"></i>Earn More</button>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stat-grid mb-3">
+      <div class="stat-box">
+        <div class="stat-icon"><i class="bi bi-check2-circle"></i></div>
+        <span class="stat-val" id="statTasks">0</span>
+        <span class="stat-lbl">Tasks Done</span>
+      </div>
+      <div class="stat-box">
+        <div class="stat-icon"><i class="bi bi-people"></i></div>
+        <span class="stat-val" id="statRefs">0</span>
+        <span class="stat-lbl">Referrals</span>
+      </div>
+      <div class="stat-box">
+        <div class="stat-icon"><i class="bi bi-arrow-up-circle"></i></div>
+        <span class="stat-val" id="statWds">0</span>
+        <span class="stat-lbl">Withdrawn</span>
+      </div>
+    </div>
+
+    <!-- Streak -->
+    <div class="streak-card mb-3">
+      <div>
+        <div class="streak-info">
+          <h6>🔥 Daily Streak</h6>
+          <small id="streakLabel">Keep earning every day!</small>
+        </div>
+        <div class="streak-days" id="streakDays"></div>
+      </div>
+      <div class="streak-fire">🔥</div>
+    </div>
+
+    <!-- Quick Tasks Preview -->
+    <div class="sec-hd">
+      <h5><span class="dot"></span> Active Tasks</h5>
+      <span class="link" onclick="showPage('page-tasks')">See all →</span>
+    </div>
+    <div id="homeTaskPreview"></div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════
+     PAGE: TASKS
+══════════════════════════════ -->
+<div id="page-tasks" class="page">
+  <div class="container px-3 pt-nav">
+    <div class="sec-hd mt-2">
+      <h5><span class="dot"></span> All Tasks</h5>
+      <span class="badge-usdt" id="taskBadge">Loading…</span>
+    </div>
+
+    <!-- Tab filter -->
+    <ul class="nav nav-tabs mb-3" id="taskTabs">
+      <li class="nav-item"><button class="nav-link active" onclick="filterTasks('all',this)">All Tasks</button></li>
+      <li class="nav-item"><button class="nav-link" onclick="filterTasks('channel',this)">Channels</button></li>
+    </ul>
+
+    <div id="taskList"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════
+     PAGE: REFERRAL
+══════════════════════════════ -->
+<div id="page-refer" class="page">
+  <div class="container px-3 pt-nav">
+
+    <div class="ref-hero mb-3">
+      <h4>Invite Friends,<br>Earn USDT 💸</h4>
+      <p>Get <strong style="color:var(--usdt-light)">+$0.02 USDT</strong> for every friend who joins — reward is instant!</p>
+      <div class="ref-code">
+        <span id="refCodeDisplay">LOADING…</span>
+        <button onclick="copyRef()"><i class="bi bi-copy me-1"></i>Copy</button>
+      </div>
+      <button class="bal-btn bal-btn-primary w-100" style="border-radius:12px;padding:13px;" onclick="shareRef()">
+        <i class="bi bi-share me-2"></i>Share Invite Link
+      </button>
+    </div>
+
+    <div class="ref-stats">
+      <div class="ref-stat">
+        <div class="rv" id="refCount">0</div>
+        <div class="rl">Friends Joined</div>
+      </div>
+      <div class="ref-stat">
+        <div class="rv" id="refEarned">$0.00</div>
+        <div class="rl">USDT Earned</div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="sec-hd">
+      <h5><span class="dot"></span> How It Works</h5>
+    </div>
+    <div class="g-card p-3 mb-3">
+      <div class="info-row"><span>Share your link</span><span class="green"><i class="bi bi-link-45deg"></i> Unique link</span></div>
+      <div class="info-row"><span>Friend joins & completes task</span><span class="green">✅ Verified</span></div>
+      <div class="info-row"><span>You receive</span><span class="green">+$0.02 USDT instantly</span></div>
+      <div class="info-row"><span>Your friend receives</span><span class="green">+$0.02 USDT bonus</span></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════
+     PAGE: WITHDRAW
+══════════════════════════════ -->
+<div id="page-withdraw" class="page">
+  <div class="container px-3 pt-nav">
+
+    <div class="wd-card">
+      <h6><i class="bi bi-wallet2 text-usdt-light" style="color:var(--usdt-light)"></i> Withdraw USDT</h6>
+
+      <div class="mb-3">
+        <label class="form-label">Network</label>
+        <select class="form-select" id="wdNetwork">
+          <option value="trc20">TRC-20 (TRON)</option>
+          <option value="bep20">BEP-20 (BSC)</option>
+          <option value="ton">TON Network</option>
+        </select>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">USDT Wallet Address</label>
+        <input type="text" class="form-control" id="wdAddress" placeholder="Enter your USDT wallet address" />
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Amount (USDT)</label>
+        <input type="number" class="form-control" id="wdAmount" placeholder="Min. $5.00 USDT" min="5" step="0.01" />
+      </div>
+
+      <div class="g-card p-3 mb-3" style="border-radius:12px;">
+        <div class="info-row"><span>Available Balance</span><span class="green" id="wdAvail">$0.00</span></div>
+        <div class="info-row"><span>Network Fee</span><span>~$0.50</span></div>
+        <div class="info-row"><span>Min. Withdrawal</span><span>$5.00 USDT</span></div>
+      </div>
+
+      <button class="bal-btn bal-btn-primary w-100" style="border-radius:12px;padding:14px;font-size:14px;" onclick="submitWithdraw()">
+        <i class="bi bi-send me-2"></i>Submit Withdrawal
+      </button>
+    </div>
+
+    <!-- History -->
+    <div class="sec-hd mt-3">
+      <h5><span class="dot"></span> History</h5>
+    </div>
+    <div class="g-card p-3 mb-3">
+      <div id="wdHistory">
+        <div class="empty-state"><i class="bi bi-clock-history"></i>No withdrawals yet</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════
+     PAGE: PROFILE
+══════════════════════════════ -->
+<div id="page-profile" class="page">
+  <div class="container px-3 pt-nav">
+
+    <div class="g-card p-4 text-center mb-3">
+      <div class="profile-av" id="profileAv">?</div>
+      <h5 id="profileName">Loading…</h5>
+      <div style="color:var(--muted);font-size:13px;margin-bottom:12px;" id="profileId">@—</div>
+      <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+        <span class="badge-usdt"><i class="bi bi-patch-check me-1"></i>Verified Member</span>
+        <span class="badge-usdt"><i class="bi bi-shield-check me-1"></i>Free USDT</span>
+      </div>
+    </div>
+
+    <div class="wd-card">
+      <div class="info-row"><span>Total Earned</span><span class="green" id="profTotalEarned">$0.00</span></div>
+      <div class="info-row"><span>Total Withdrawn</span><span id="profWd">$0.00</span></div>
+      <div class="info-row"><span>Tasks Completed</span><span id="profTasks">0</span></div>
+      <div class="info-row"><span>Referrals</span><span id="profRefs">0</span></div>
+      <div class="info-row"><span>Member Since</span><span id="profSince">—</span></div>
+    </div>
+
+    <div class="sec-hd mt-3">
+      <h5><span class="dot"></span> Recent Activity</h5>
+    </div>
+    <div class="g-card p-3 mb-3">
+      <div id="txHistory">
+        <div class="empty-state"><i class="bi bi-activity"></i>No activity yet</div>
+      </div>
+    </div>
+
+    <button class="bal-btn bal-btn-ghost w-100 mb-3" style="border-radius:12px;padding:13px;font-size:13px;font-weight:700;" onclick="logout()">
+      <i class="bi bi-box-arrow-right me-2"></i>Sign Out
+    </button>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════
+     BOTTOM NAV
+══════════════════════════════ -->
+<div class="bottom-nav" id="bottomNav" style="display:none;">
+  <div class="nav-item active" id="nav-home" onclick="showPage('page-home')">
+    <i class="bi bi-house-door-fill"></i>Home
+  </div>
+  <div class="nav-item" id="nav-tasks" onclick="showPage('page-tasks')">
+    <i class="bi bi-lightning-fill"></i>Tasks
+  </div>
+  <div class="nav-item" id="nav-refer" onclick="showPage('page-refer')">
+    <i class="bi bi-people-fill"></i>Refer
+  </div>
+  <div class="nav-item" id="nav-withdraw" onclick="showPage('page-withdraw')">
+    <i class="bi bi-arrow-up-circle-fill"></i>Withdraw
+  </div>
+  <div class="nav-item" id="nav-profile" onclick="showPage('page-profile')">
+    <i class="bi bi-person-fill"></i>Profile
+  </div>
+</div>
+
+<!-- ══════════════════════════════
+     FIREBASE + APP LOGIC
+══════════════════════════════ -->
+<script type="module">
+import { initializeApp }              from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAnalytics }               from "https://www.gstatic.com/firebasejs/10.12.0/firebase-analytics.js";
+import {
+  getFirestore, doc, getDoc, setDoc, updateDoc,
+  collection, addDoc, query, orderBy, limit,
+  getDocs, serverTimestamp, increment, onSnapshot, arrayUnion
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+// ── Firebase Config (YOUR project) ──────────────────────────────
+const firebaseConfig = {
+  apiKey:            "AIzaSyAw3AHklA6smzysR03L7N9QkW7mwT0fTCc",
+  authDomain:        "free-usdt-5bfdd.firebaseapp.com",
+  projectId:         "free-usdt-5bfdd",
+  storageBucket:     "free-usdt-5bfdd.firebasestorage.app",
+  messagingSenderId: "773207984326",
+  appId:             "1:773207984326:web:edafe1c27a865f0fc5efc7",
+  measurementId:     "G-NQXHSKBWE0"
+};
+
+const app       = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
+const db        = getFirestore(app);
+
+// ── Telegram WebApp ──────────────────────────────────────────────
+const tg = window.Telegram?.WebApp || null;
+
+// Expand and style immediately if inside Telegram
+if (tg) {
+  tg.ready();
+  tg.expand();
+  try { tg.setHeaderColor("#070d12"); } catch(e) {}
+}
+
+// Try multiple ways to get user data from Telegram
+function getTgUser() {
+  // Method 1: standard initDataUnsafe
+  if (tg?.initDataUnsafe?.user?.id) {
+    return tg.initDataUnsafe.user;
+  }
+  // Method 2: parse initData string manually
+  try {
+    if (tg?.initData) {
+      const params = new URLSearchParams(tg.initData);
+      const userStr = params.get("user");
+      if (userStr) {
+        const u = JSON.parse(decodeURIComponent(userStr));
+        if (u?.id) return u;
+      }
+    }
+  } catch(e) {}
+  // Method 3: check URL ?tgWebAppData param (some clients)
+  try {
+    const urlParams = new URLSearchParams(window.location.search);
+    const tgData = urlParams.get("tgWebAppData");
+    if (tgData) {
+      const params = new URLSearchParams(decodeURIComponent(tgData));
+      const userStr = params.get("user");
+      if (userStr) {
+        const u = JSON.parse(decodeURIComponent(userStr));
+        if (u?.id) return u;
+      }
+    }
+  } catch(e) {}
+  // Fallback — only used in browser, not in Telegram
+  return {
+    id: 999999999,
+    first_name: "Demo",
+    last_name:  "User",
+    username:   "demouser"
+  };
+}
+
+const tgUser = getTgUser();
+
+// ── State ────────────────────────────────────────────────────────
+let userData   = null;
+let currentUid = String(tgUser.id);
+
+// ── Splash loader ────────────────────────────────────────────────
+const SPLASH_STEPS = [
+  [20,  "Connecting…"],
+  [45,  "Loading profile…"],
+  [70,  "Syncing tasks…"],
+  [90,  "Almost ready…"],
+  [100, "Welcome! 🎉"]
+];
+let stepIdx = 0;
+function advanceSplash() {
+  if (stepIdx >= SPLASH_STEPS.length) return;
+  const [pct, msg] = SPLASH_STEPS[stepIdx++];
+  document.getElementById("splashBar").style.width    = pct + "%";
+  document.getElementById("splashStatus").textContent = msg;
+}
+const splashInterval = setInterval(advanceSplash, 480);
+
+// ── Boot ─────────────────────────────────────────────────────────
+async function boot() {
+  advanceSplash();
+  await loadOrCreateUser();
+  advanceSplash();
+  renderAll();
+  startLiveListener(); // live updates for referrals & balance
+  advanceSplash();
+  clearInterval(splashInterval);
+  document.getElementById("splashBar").style.width = "100%";
+  document.getElementById("splashStatus").textContent = "Welcome! 🎉";
+  setTimeout(() => {
+    document.getElementById("splash").classList.add("hide");
+    document.getElementById("topBar").style.display   = "flex";
+    document.getElementById("bottomNav").style.display = "flex";
+  }, 700);
+}
+
+// ── Load or create Firestore user ────────────────────────────────
+async function loadOrCreateUser() {
+  const ref  = doc(db, "users", currentUid);
+  const snap = await getDoc(ref);
+  const now  = new Date().toISOString().split("T")[0];
+
+  if (!snap.exists()) {
+    // New user
+    const refCode = "USDT" + currentUid.slice(-5).toUpperCase();
+    userData = {
+      uid:         currentUid,
+      firstName:   tgUser.first_name || "User",
+      lastName:    tgUser.last_name  || "",
+      username:    tgUser.username   || "",
+      balance:     0,
+      totalEarned: 0,
+      withdrawn:   0,
+      tasksCount:  0,
+      refCount:    0,
+      refCode:     refCode,
+      refBy:       null,
+      streak:      1,
+      lastActiveDay: now,
+      joinDate:    now,
+      createdAt:   serverTimestamp()
+    };
+    await setDoc(ref, userData);
+
+    // ── Referral detection ──────────────────────────────────────
+    // When user opens via t.me/bot?startapp=USERID
+    // Telegram passes it as tgWebAppStartParam in the URL
+    const urlParams = new URLSearchParams(window.location.search);
+    let inviter = null;
+
+    // Most reliable: initDataUnsafe.start_param (set by Telegram WebApp)
+    if (tg?.initDataUnsafe?.start_param) {
+      inviter = String(tg.initDataUnsafe.start_param).trim();
+    }
+    // Fallback: URL param (tgWebAppStartParam — Telegram adds this)
+    if (!inviter) {
+      inviter = urlParams.get("tgWebAppStartParam") || urlParams.get("startapp") || urlParams.get("ref");
+      if (inviter) inviter = String(inviter).trim();
+    }
+    // Fallback: hash
+    if (!inviter) {
+      try {
+        const h = new URLSearchParams(window.location.hash.replace("#",""));
+        inviter = h.get("tgWebAppStartParam") || h.get("startapp") || h.get("ref");
+      } catch(e) {}
+    }
+
+    console.log("[FreeUSDT] Referral param:", inviter, "| My UID:", currentUid);
+
+    if (inviter && inviter !== currentUid) {
+      userData.refBy = inviter;
+      await updateDoc(ref, { refBy: inviter });
+
+      // ── Instant reward to inviter ──
+      const invRef = doc(db, "users", inviter);
+      const invSnap = await getDoc(invRef).catch(() => null);
+      if (invSnap && invSnap.exists()) {
+        await updateDoc(invRef, {
+          balance:     increment(0.02),
+          totalEarned: increment(0.02),
+          refCount:    increment(1)
+        });
+        // Log transaction for inviter
+        await addDoc(collection(db, "users", inviter, "transactions"), {
+          type:      "earn",
+          amount:    0.02,
+          desc:      "Referral bonus — " + (tgUser.first_name || "Friend") + " joined",
+          timestamp: serverTimestamp()
+        }).catch(() => {});
+      }
+
+      // Bonus for new user joining via referral
+      userData.balance     = 0.02;
+      userData.totalEarned = 0.02;
+      await updateDoc(ref, { balance: 0.02, totalEarned: 0.02 });
+      await addDoc(collection(db, "users", currentUid, "transactions"), {
+        type:      "earn",
+        amount:    0.02,
+        desc:      "Welcome bonus — joined via referral",
+        timestamp: serverTimestamp()
+      }).catch(() => {});
+    }
+  } else {
+    userData = snap.data();
+    // Update streak
+    const last  = userData.lastActiveDay || "";
+    const yesterday = new Date(Date.now() - 86400000).toISOString().split("T")[0];
+    if (last === yesterday) {
+      userData.streak = (userData.streak || 0) + 1;
+    } else if (last !== now) {
+      userData.streak = 1;
+    }
+    userData.lastActiveDay = now;
+    await updateDoc(ref, { lastActiveDay: now, streak: userData.streak });
+  }
+
+  // ── Sync completed tasks from Firestore to localStorage ──
+  // This prevents users from redoing tasks after clearing cache
+  const firestoreDone = userData.completedTasks || [];
+  const localKey = "completedTasks_" + currentUid;
+  const localDone = JSON.parse(localStorage.getItem(localKey) || "[]");
+  // Merge both — Firestore is the source of truth
+  const merged = [...new Set([...firestoreDone, ...localDone])];
+  localStorage.setItem(localKey, JSON.stringify(merged));
+}
+
+// ── Render everything ────────────────────────────────────────────
+function renderAll() {
+  renderHeader();
+  renderBalance();
+  renderStats();
+  renderStreak();
+  renderTasks();
+  renderReferral();
+  renderWithdraw();
+  renderProfile();
+}
+
+function renderHeader() {
+  const name = userData.firstName + (userData.lastName ? " " + userData.lastName : "");
+  document.getElementById("userAv").textContent       = (userData.firstName[0] || "U").toUpperCase();
+  document.getElementById("userNameChip").textContent = userData.firstName || "User";
+  document.getElementById("profileAv").textContent    = (userData.firstName[0] || "U").toUpperCase();
+  document.getElementById("profileName").textContent  = name;
+  document.getElementById("profileId").textContent    = userData.username ? "@" + userData.username : "ID: " + currentUid;
+}
+
+function renderBalance() {
+  const bal = (userData.balance || 0).toFixed(2).split(".");
+  document.getElementById("balWhole").textContent = bal[0];
+  document.getElementById("balCents").textContent = bal[1];
+  document.getElementById("wdAvail").textContent  = "$" + (userData.balance || 0).toFixed(2);
+}
+
+function renderStats() {
+  document.getElementById("statTasks").textContent = userData.tasksCount || 0;
+  document.getElementById("statRefs").textContent  = userData.refCount   || 0;
+  document.getElementById("statWds").textContent   = userData.withdrawn  || 0;
+}
+
+function renderStreak() {
+  const streak = userData.streak || 1;
+  document.getElementById("streakLabel").textContent = `Day ${streak} streak — keep it up!`;
+  const days = ["M","T","W","T","F","S","S"];
+  const today = new Date().getDay(); // 0=Sun
+  const ordered = [1,2,3,4,5,6,0]; // Mon..Sun
+  const todayIdx = ordered.indexOf(today);
+  const wrap = document.getElementById("streakDays");
+  wrap.innerHTML = "";
+  days.forEach((d, i) => {
+    const el = document.createElement("div");
+    el.className = "s-day" + (i < todayIdx ? " done" : i === todayIdx ? " today" : "");
+    el.textContent = d;
+    wrap.appendChild(el);
+  });
+}
+
+// ── Tasks data ───────────────────────────────────────────────────
+const TASKS = [
+  {
+    id:"t1", cat:"channel", ico:"tg", icon:"bi-telegram",
+    title:"Join MoneyPlug NG",
+    desc:"Join our main money & earnings channel",
+    reward:0.02,
+    link:"https://t.me/moneyplug_ng001",
+    channel:"@moneyplug_ng001"
+  },
+  {
+    id:"t2", cat:"channel", ico:"tg", icon:"bi-telegram",
+    title:"Join Seyi Update Channel",
+    desc:"Get the latest updates and news",
+    reward:0.02,
+    link:"https://t.me/SeyiUpdateChannel",
+    channel:"@SeyiUpdateChannel"
+  },
+  {
+    id:"t3", cat:"channel", ico:"tg", icon:"bi-telegram",
+    title:"Join Panda Looker",
+    desc:"Exclusive deals and earning tips",
+    reward:0.02,
+    link:"https://t.me/pandalooker20",
+    channel:"@pandalooker20"
+  },
+  {
+    id:"t4", cat:"channel", ico:"tg", icon:"bi-telegram",
+    title:"Join Bounty Grabbers",
+    desc:"Grab the best bounties and rewards",
+    reward:0.02,
+    link:"https://t.me/Bountygrabbers",
+    channel:"@Bountygrabbers"
+  },
+  {
+    id:"t5", cat:"channel", ico:"tg", icon:"bi-telegram",
+    title:"Join Crypto Tech Deals",
+    desc:"Top crypto deals and opportunities",
+    reward:0.02,
+    link:"https://t.me/cryptotechdealss",
+    channel:"@cryptotechdealss"
+  },
+  {
+    id:"t6", cat:"channel", ico:"tg", icon:"bi-telegram",
+    title:"Join Secret Channel",
+    desc:"Exclusive secret earning channel",
+    reward:0.02,
+    link:"https://t.me/secretchannel23",
+    channel:"@secretchannel23"
+  },
+];
+
+// ── Backend URL (Render.com) ─────────────────────────────────────
+const BACKEND_URL = "https://free-usdt-bot.onrender.com";
+
+let taskFilter = "all";
+
+function renderTasks(filter) {
+  if (filter) taskFilter = filter;
+  const completed = JSON.parse(localStorage.getItem("completedTasks_" + currentUid) || "[]");
+  const list   = taskFilter === "all" ? TASKS : TASKS.filter(t => t.cat === taskFilter);
+  const doneCount = TASKS.filter(t => completed.includes(t.id)).length;
+
+  document.getElementById("taskBadge").textContent = doneCount + "/" + TASKS.length + " Done";
+
+  const html = list.map(t => {
+    const done    = completed.includes(t.id);
+    const pending = pendingVerify.has(t.id);
+    let btnHtml;
+    if (done) {
+      btnHtml = `<button class="task-btn done" disabled><i class="bi bi-check2"></i> Done</button>`;
+    } else if (pending) {
+      btnHtml = `<button class="task-btn verify-btn" id="vbtn_${t.id}" onclick="verifyTask('${t.id}')">
+        <i class="bi bi-patch-check me-1"></i>Verify
+      </button>`;
+    } else {
+      btnHtml = `<button class="task-btn" onclick="doTask('${t.id}')">
+        <i class="bi bi-box-arrow-up-right me-1"></i>Join
+      </button>`;
+    }
+    return `
+      <div class="task-card">
+        <div class="task-ico ${t.ico}"><i class="bi ${t.icon}"></i></div>
+        <div class="task-info">
+          <h6>${t.title}</h6>
+          <small>${t.desc}</small>
+        </div>
+        <div style="text-align:right;flex-shrink:0;">
+          <div class="task-reward">+$${t.reward.toFixed(2)}</div>
+          ${btnHtml}
+        </div>
+      </div>`;
+  }).join("") || `<div class="empty-state"><i class="bi bi-inbox"></i>No tasks here yet.</div>`;
+
+  document.getElementById("taskList").innerHTML = html;
+
+  // Home preview (first 3 not done)
+  const preview = TASKS.filter(t => !completed.includes(t.id)).slice(0, 3);
+  document.getElementById("homeTaskPreview").innerHTML = preview.map(t => {
+    const pending = pendingVerify.has(t.id);
+    const btnHtml = pending
+      ? `<button class="task-btn verify-btn" id="vbtn_${t.id}" onclick="verifyTask('${t.id}')"><i class="bi bi-patch-check me-1"></i>Verify</button>`
+      : `<button class="task-btn" onclick="doTask('${t.id}')"><i class="bi bi-box-arrow-up-right me-1"></i>Join</button>`;
+    return `
+    <div class="task-card">
+      <div class="task-ico ${t.ico}"><i class="bi ${t.icon}"></i></div>
+      <div class="task-info"><h6>${t.title}</h6><small>${t.desc}</small></div>
+      <div style="text-align:right;flex-shrink:0;">
+        <div class="task-reward">+$${t.reward.toFixed(2)}</div>
+        ${btnHtml}
+      </div>
+    </div>`;
+  }).join("") || `<div class="empty-state"><i class="bi bi-check2-all"></i>All tasks completed! 🎉</div>`;
+}
+
+window.filterTasks = function(cat, btn) {
+  document.querySelectorAll("#taskTabs .nav-link").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  renderTasks(cat);
+};
+
+// Track which tasks user has opened (waiting to verify)
+const pendingVerify = new Set();
+
+window.doTask = async function(taskId) {
+  const task = TASKS.find(t => t.id === taskId);
+  if (!task) return;
+  const key       = "completedTasks_" + currentUid;
+  const completed = JSON.parse(localStorage.getItem(key) || "[]");
+  if (completed.includes(taskId)) return;
+
+  // Step 1: Open channel link
+  if (task.link) {
+    if (tg?.openTelegramLink) {
+      tg.openTelegramLink(task.link);
+    } else {
+      window.open(task.link, "_blank");
+    }
+  }
+
+  // Mark as pending and update button to show Verify after 3s
+  pendingVerify.add(taskId);
+  showToast("👆 Join the channel, then tap Verify!", "ok");
+
+  setTimeout(() => {
+    renderTasks();
+  }, 3000);
+};
+
+window.verifyTask = async function(taskId) {
+  const task = TASKS.find(t => t.id === taskId);
+  if (!task) return;
+
+  // Show checking state
+  const btn = document.getElementById("vbtn_" + taskId);
+  if (btn) { btn.disabled = true; btn.textContent = "Checking…"; }
+
+  try {
+    const resp = await fetch(BACKEND_URL + "/check-member", {
+      method:  "POST",
+      headers: { "Content-Type": "application/json" },
+      body:    JSON.stringify({
+        userId:  currentUid,
+        channel: task.channel
+      })
+    });
+
+    const data = await resp.json();
+
+    if (data.ok && data.member) {
+      // ✅ User joined — credit reward
+      const key       = "completedTasks_" + currentUid;
+      const completed = JSON.parse(localStorage.getItem(key) || "[]");
+      if (completed.includes(taskId)) return;
+
+      userData.balance     = +((userData.balance     || 0) + task.reward).toFixed(6);
+      userData.totalEarned = +((userData.totalEarned || 0) + task.reward).toFixed(6);
+      userData.tasksCount  = (userData.tasksCount || 0) + 1;
+
+      await updateDoc(doc(db, "users", currentUid), {
+        balance:     increment(task.reward),
+        totalEarned: increment(task.reward),
+        tasksCount:  increment(1)
+      });
+
+      completed.push(taskId);
+      localStorage.setItem(key, JSON.stringify(completed));
+      pendingVerify.delete(taskId);
+
+      await addDoc(collection(db, "users", currentUid, "transactions"), {
+        type:      "earn",
+        amount:    task.reward,
+        desc:      "Joined " + task.title,
+        timestamp: serverTimestamp()
+      }).catch(console.error);
+
+      coinPop();
+      showToast("✅ +" + task.reward.toFixed(2) + " USDT earned!", "ok");
+      renderBalance();
+      renderStats();
+      renderTasks();
+      renderProfile();
+
+    } else {
+      // ❌ Not joined
+      showToast("❌ You must join the channel first!", "err");
+      if (btn) { btn.disabled = false; btn.textContent = "Verify"; }
+    }
+
+  } catch(err) {
+    console.error(err);
+    showToast("⚠️ Could not verify. Try again.", "err");
+    if (btn) { btn.disabled = false; btn.textContent = "Verify"; }
+  }
+};
+
+function renderReferral() {
+  document.getElementById("refCodeDisplay").textContent = userData.refCode || "USDT—";
+  document.getElementById("refCount").textContent       = userData.refCount  || 0;
+  document.getElementById("refEarned").textContent      = "$" + ((userData.refCount || 0) * 0.02).toFixed(2);
+}
+
+// ── Live listener: update inviter's screen instantly when refCount changes ──
+function startLiveListener() {
+  const userRef = doc(db, "users", currentUid);
+  onSnapshot(userRef, (snap) => {
+    if (!snap.exists()) return;
+    const fresh = snap.data();
+    // Only update if something actually changed
+    if (
+      fresh.balance   !== userData.balance   ||
+      fresh.refCount  !== userData.refCount  ||
+      fresh.tasksCount !== userData.tasksCount
+    ) {
+      userData = fresh;
+      renderBalance();
+      renderStats();
+      renderReferral();
+      renderProfile();
+    }
+  });
+}
+
+window.copyRef = function() {
+  // t.me/botname?startapp=USERID opens Mini App directly with start param
+  const link = "https://t.me/FreelUsdt_bot?startapp=" + currentUid;
+  navigator.clipboard.writeText(link).catch(() => {});
+  showToast("🔗 Referral link copied!", "ok");
+};
+
+window.shareRef = function() {
+  const link = "https://t.me/FreelUsdt_bot?startapp=" + currentUid;
+  const text = "💸 Earn FREE USDT daily! Join Free USDT Mini App and get +$0.02 USDT just for signing up!\n\n" + link;
+  if (tg?.openTelegramLink) {
+    tg.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent(text));
+  } else {
+    navigator.clipboard.writeText(text).catch(() => {});
+    showToast("📋 Link copied — share it!", "ok");
+  }
+};
+
+function renderWithdraw() {
+  document.getElementById("wdAvail").textContent = "$" + (userData.balance || 0).toFixed(2);
+  loadWdHistory();
+}
+
+async function loadWdHistory() {
+  try {
+    const q = query(
+      collection(db, "users", currentUid, "transactions"),
+      orderBy("timestamp","desc"), limit(10)
+    );
+    const snap = await getDocs(q);
+    if (snap.empty) return;
+    const rows = snap.docs.map(d => {
+      const tx = d.data();
+      const isWd = tx.type === "withdraw";
+      return `<div class="tx-row">
+        <div class="tx-ico ${isWd ? "wd" : "earn"}"><i class="bi ${isWd ? "bi-arrow-up-right" : "bi-lightning-charge"}"></i></div>
+        <div class="tx-info">
+          <span>${tx.desc || (isWd ? "Withdrawal" : "Task Reward")}</span>
+          <small>${tx.timestamp?.toDate ? tx.timestamp.toDate().toLocaleDateString() : "—"}</small>
+        </div>
+        <div class="tx-amt ${isWd ? "neg" : "pos"}">${isWd ? "-" : "+"}$${Number(tx.amount).toFixed(2)}</div>
+      </div>`;
+    }).join("");
+    document.getElementById("wdHistory").innerHTML  = rows;
+    document.getElementById("txHistory").innerHTML  = rows;
+  } catch(e) { console.error(e); }
+}
+
+window.submitWithdraw = async function() {
+  const addr   = document.getElementById("wdAddress").value.trim();
+  const amount = parseFloat(document.getElementById("wdAmount").value);
+  const net    = document.getElementById("wdNetwork").value;
+
+  if (!addr)              return showToast("⚠️ Enter your wallet address", "err");
+  if (isNaN(amount) || amount < 5) return showToast("⚠️ Minimum withdrawal is $5.00", "err");
+  if (amount > (userData.balance || 0)) return showToast("⚠️ Insufficient balance", "err");
+
+  const newBal = +(userData.balance - amount).toFixed(6);
+  userData.balance  = newBal;
+  userData.withdrawn = (userData.withdrawn || 0) + 1;
+
+  await updateDoc(doc(db, "users", currentUid), {
+    balance:   newBal,
+    withdrawn: increment(1)
+  }).catch(console.error);
+
+  await addDoc(collection(db, "users", currentUid, "transactions"), {
+    type:      "withdraw",
+    amount:    amount,
+    address:   addr,
+    network:   net,
+    status:    "pending",
+    desc:      "Withdrawal via " + net.toUpperCase(),
+    timestamp: serverTimestamp()
+  }).catch(console.error);
+
+  // Log to admin withdrawals collection in Firestore
+  await addDoc(collection(db, "withdrawals"), {
+    uid:       currentUid,
+    name:      userData.firstName,
+    username:  userData.username || "",
+    amount:    amount,
+    address:   addr,
+    network:   net,
+    status:    "pending",
+    timestamp: serverTimestamp()
+  }).catch(console.error);
+
+  // ── Notify admin Telegram channel ──
+  try {
+    await fetch(BACKEND_URL + "/notify-withdrawal", {
+      method:  "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        firstName: userData.firstName || "User",
+        username:  userData.username  || "",
+        userId:    currentUid,
+        amount:    amount,
+        address:   addr,
+        network:   net
+      })
+    });
+  } catch(e) {
+    console.error("Notify failed:", e);
+  }
+
+  document.getElementById("wdAddress").value = "";
+  document.getElementById("wdAmount").value  = "";
+
+  showToast("✅ Withdrawal request submitted!", "ok");
+  renderBalance();
+  renderStats();
+  loadWdHistory();
+};
+
+function renderProfile() {
+  document.getElementById("profTotalEarned").textContent = "$" + (userData.totalEarned || 0).toFixed(2);
+  document.getElementById("profWd").textContent          = userData.withdrawn + " request(s)";
+  document.getElementById("profTasks").textContent       = userData.tasksCount || 0;
+  document.getElementById("profRefs").textContent        = userData.refCount   || 0;
+  document.getElementById("profSince").textContent       = userData.joinDate   || "—";
+}
+
+window.logout = function() {
+  showToast("👋 Signed out. See you soon!", "ok");
+  setTimeout(() => location.reload(), 1500);
+};
+
+// ── Navigation ───────────────────────────────────────────────────
+window.showPage = function(pageId) {
+  document.querySelectorAll(".page").forEach(p => {
+    p.classList.remove("active-page");
+  });
+  document.getElementById(pageId).classList.add("active-page");
+
+  const navMap = {
+    "page-home":     "nav-home",
+    "page-tasks":    "nav-tasks",
+    "page-refer":    "nav-refer",
+    "page-withdraw": "nav-withdraw",
+    "page-profile":  "nav-profile"
+  };
+  document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+  const navId = navMap[pageId];
+  if (navId) document.getElementById(navId)?.classList.add("active");
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
+
+// ── Toast ────────────────────────────────────────────────────────
+window.showToast = function(msg, type = "ok") {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.className   = "toast-box show " + type;
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove("show"), 2800);
+};
+
+// ── Coin pop animation ───────────────────────────────────────────
+function coinPop() {
+  const el  = document.createElement("div");
+  el.className   = "coin-pop";
+  el.textContent = "💵";
+  el.style.left  = (30 + Math.random() * 40) + "%";
+  el.style.top   = "45%";
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1000);
+}
+
+// ── Start ─────────────────────────────────────────────────────────
+boot();
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
